@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#7c3aed" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>True Fitness — Entrenamiento, Nutrición y Progreso</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600;1,700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <!-- PANTALLA DE ACCESO Y REGISTRO -->
+  <section id="auth-screen" class="screen active auth-screen">
+    <div class="auth-card">
+      <div class="brand-header">
+        <div class="brand-logo-wrap">
+          <img
+            src="logo.jpeg"
+            alt="Logo True Fitness"
+            class="brand-logo-img"
+            onerror="this.onerror=null; this.src='logo.png';"
+          />
+        </div>
+        <div>
+          <span class="brand-kicker">ENTRENAMIENTO • NUTRICIÓN • PROGRESO</span>
+          <h1 class="brand-script-title">True Fitness</h1>
+          <p class="brand-tagline">Tu rutina diaria, porciones inteligentes y metas en un solo lugar.</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-tab="login">Iniciar sesión</button>
+        <button type="button" class="auth-tab" data-tab="register">Crear cuenta</button>
+      </div>
+
+      <form id="login-form" class="auth-form">
+        <div class="input-group">
+          <label for="login-email">Correo registrado</label>
+          <input type="email" id="login-email" placeholder="correo@ejemplo.com" autocomplete="email" required />
+        </div>
+        <div class="input-group">
+          <label for="login-password">Contraseña</label>
+          <input type="password" id="login-password" placeholder="Tu contraseña" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn-primary btn-full">Iniciar sesión</button>
+      </form>
+
+      <form id="register-form" class="auth-form hidden">
+        <div class="auth-grid-2">
+          <div class="input-group">
+            <label for="reg-nombre">Nombre</label>
+            <input type="text" id="reg-nombre" placeholder="Tu nombre" required />
+          </div>
+          <div class="input-group">
+            <label for="reg-sexo">Sexo</label>
+            <select id="reg-sexo">
+              <option value="femenino">Femenino</option>
+              <option value="masculino">Masculino</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="reg-email">Correo electrónico</label>
+          <input type="email" id="reg-email" placeholder="correo@ejemplo.com" autocomplete="email" required />
+        </div>
+
+        <div class="input-group">
+          <label for="reg-password">Contraseña (mín. 6 caracteres)</label>
+          <input type="password" id="reg-password" placeholder="Crea tu contraseña" autocomplete="new-password" minlength="6" required />
+        </div>
+
+        <div class="auth-grid-3">
+          <div class="input-group">
+            <label for="reg-edad">Edad</label>
+            <input type="number" id="reg-edad" min="12" max="100" value="25" required />
+          </div>
+          <div class="input-group">
+            <label for="reg-peso">Peso (kg)</label>
+            <input type="number" id="reg-peso" step="0.1" min="30" max="250" value="65" required />
+          </div>
+          <div class="input-group">
+            <label for="reg-altura">Altura (m)</label>
+            <input type="number" id="reg-altura" step="0.01" min="1.20" max="2.30" value="1.68" required />
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label for="reg-objetivo">Objetivo principal</label>
+          <select id="reg-objetivo">
+            <option value="Pérdida de Grasa (IMC mayor o igual a 18.5)">Pérdida de Grasa</option>
+            <option value="Tonificación y Fuerza">Tonificación y Fuerza</option>
+            <option value="Ganancia Muscular">Ganancia Muscular</option>
+            <option value="Condición y Salud" selected>Condición y Salud</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn-primary btn-full">Comenzar en True Fitness</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- CONTENEDOR PRINCIPAL DE LA APP -->
+  <div id="main-app" class="app-shell hidden">
+    <canvas id="canvas-movil" aria-hidden="true"></canvas>
+
+    <!-- BIENVENIDA -->
+    <div id="welcome-overlay" class="welcome-overlay hidden" onclick="cerrarBienvenida()">
+      <div class="welcome-card" onclick="event.stopPropagation()">
+        <div class="welcome-badge-row">
+          <span id="welcome-time-icon" class="welcome-sun">☀️</span>
+          <span id="welcome-time-pill" class="welcome-pill">Mañana Activa</span>
+        </div>
+        <h2 id="welcome-greeting-text">¡Hola!</h2>
+        <p id="welcome-sub-text" class="welcome-sub">Listo para avanzar hoy.</p>
+        <div class="welcome-stats-pill" id="welcome-stats-pill">Racha: 0 días • Plan Básico</div>
+        <button type="button" class="btn-primary btn-full" onclick="cerrarBienvenida()">Continuar</button>
+      </div>
+    </div>
+
+    <!-- CELEBRACIÓN AL COMPLETAR SESIÓN -->
+    <div id="achievement-celebration" class="celebration-overlay hidden">
+      <div class="celebration-card">
+        <div class="celebration-trophy">🏆</div>
+        <h3>¡Entrenamiento Completado!</h3>
+        <p id="celebration-sub">+50 XP • Sesión registrada</p>
+        <div class="feeling-box">
+          <span>¿Cómo sentiste la sesión?</span>
+          <div class="feeling-chips">
+            <button type="button" class="feeling-chip active" data-feeling="Fluido" onclick="seleccionarSensacion('Fluido')">😊 Fluido</button>
+            <button type="button" class="feeling-chip" data-feeling="Retador" onclick="seleccionarSensacion('Retador')">💪 Retador</button>
+            <button type="button" class="feeling-chip" data-feeling="Exigente" onclick="seleccionarSensacion('Exigente')">🔥 Exigente</button>
+          </div>
+        </div>
+        <button type="button" class="btn-primary btn-full" onclick="cerrarCelebracion()">Guardar y continuar</button>
+      </div>
+    </div>
+
+    <!-- HEADER SUPERIOR -->
+    <header class="topbar">
+      <div class="topbar-brand" onclick="cambiarPantalla('inicio')">
+        <img
+          src="logo.jpeg"
+          alt="Logo True Fitness"
+          class="topbar-logo-img"
+          onerror="this.onerror=null; this.src='logo.png';"
+        />
+        <div>
+          <span class="topbar-title brand-script-title">True Fitness</span>
+          <span class="topbar-sub" id="supabase-status-label">Online • Guardado ✓</span>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="plan-pill-btn" id="header-plan-tag" onclick="cambiarPantalla('membresias')" title="Ver o cambiar plan">Plan Básico</button>
+        <button type="button" class="icon-btn" id="btn-sonido-toggle" onclick="toggleSonidoApp()" title="Activar/silenciar voz y sonido">🔊</button>
+        <button type="button" class="icon-btn" onclick="abrirModalConfigSonidos()" title="Voz, sonidos y respaldo">🎛️</button>
+        <button type="button" class="icon-btn" onclick="cambiarPantalla('soporte')" title="Soporte y preguntas frecuentes">💬</button>
+        <button type="button" class="icon-btn danger-soft" onclick="cerrarSesion()" title="Cerrar sesión">⎋</button>
+      </div>
+    </header>
+
+    <!-- BARRA SUPERIOR DE PLANES -->
+    <div class="top-plans-strip" id="top-plans-strip" aria-label="Planes disponibles">
+      <span class="top-plans-label">Planes:</span>
+      <div class="top-plans-pills">
+        <button type="button" class="top-plan-chip active" data-plan="Básica" onclick="seleccionarMembresia('Básica')">Plan Básico</button>
+        <button type="button" class="top-plan-chip" data-plan="Medio" onclick="seleccionarMembresia('Medio')">Plan Medio</button>
+        <button type="button" class="top-plan-chip" data-plan="Premium" onclick="seleccionarMembresia('Premium')">Plan Premium</button>
+      </div>
+    </div>
+
+    <!-- PANTALLA 1: INICIO -->
+    <main id="screen-inicio" class="screen active">
+      <section class="card hero-card">
+        <div class="hero-top-row">
+          <span class="pill-soft" id="inicio-nivel-kicker">🌱 Nivel: Principiante</span>
+          <span class="pill-outline" id="readiness-score-pill">⚡ Preparación: 35%</span>
+        </div>
+
+        <div class="hero-greeting">
+          <span id="saludo-tiempo-icono" class="greeting-emoji">☀️</span>
+          <div>
+            <p class="greeting-small" id="saludo-tiempo-texto">¡Buenos días</p>
+            <h2 id="user-name-display">Atleta</h2>
+          </div>
+        </div>
+
+        <div class="hero-chips-row">
+          <span class="mini-tag" id="inicio-objetivo-chip">🎯 Objetivo: Condición y Salud</span>
+          <span class="mini-tag">🔥 Racha: <strong id="racha-dias">0</strong> días</span>
+        </div>
+
+        <div class="vibe-selector">
+          <span class="vibe-label">¿Cómo te sientes hoy?</span>
+          <div class="vibe-chips">
+            <button type="button" class="vibe-chip active" data-vibe="✨ Con toda" onclick="seleccionarVibra('✨ Con toda')">✨ Con toda</button>
+            <button type="button" class="vibe-chip" data-vibe="😌 Tranquilo" onclick="seleccionarVibra('😌 Tranquilo')">😌 Tranquilo</button>
+            <button type="button" class="vibe-chip" data-vibe="⚡ Enfocado" onclick="seleccionarVibra('⚡ Enfocado')">⚡ Enfocado</button>
+            <button type="button" class="vibe-chip" data-vibe="😴 Cansado" onclick="seleccionarVibra('😴 Cansado')">😴 Cansado</button>
+          </div>
+        </div>
+
+        <div class="gif-showcase">
+          <div class="gif-stage" id="gif-stage">
+            <img src="definicionmuscular.jpeg" alt="Definición Muscular" class="gif-slide active" />
+            <img src="fuerzapotencia.jpeg" alt="Fuerza y Potencia" class="gif-slide" />
+            <img src="fullbody.jpeg" alt="Fullbody" class="gif-slide" />
+            <div class="gif-overlay-caption">
+              <span id="gif-caption">Definición Muscular • 45 min</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-cta-row">
+          <button type="button" class="btn-primary hero-main-btn" onclick="abrirVentanaRutinaYEmpezar()">
+            <span>▶ Empezar rutina</span>
+            <small id="hero-rutina-preview">Definición Muscular • 45 Min.</small>
+          </button>
+          <button type="button" class="btn-secondary" onclick="cambiarPantalla('entrenos')">Rutinas</button>
+        </div>
+      </section>
+
+      <section class="card challenge-card">
+        <div class="challenge-row">
+          <div>
+            <span class="micro-kicker">MICRO-RETO DIARIO</span>
+            <h3 id="reto-diario-titulo">Completa 1 bloque o registra 4 vasos de agua</h3>
+          </div>
+          <button type="button" class="btn-chip" id="btn-completar-reto" onclick="completarRetoDiario()">Marcar cumplido</button>
+        </div>
+      </section>
+
+      <section class="card steps-card">
+        <div class="section-head">
+          <div>
+            <h3>Pasos de hoy</h3>
+            <p class="section-sub" id="pasos-distancia-txt">0% completado • 0.00 km • ~0 kcal</p>
+          </div>
+          <div class="steps-head-actions">
+            <button type="button" class="pill-btn" id="pasos-meta-pill" onclick="cambiarMetaPasos()">0 / 7,000 (0%)</button>
+            <button type="button" class="btn-chip" id="btn-sensor-pasos" onclick="alternarSensorPasos()">💎 Auto Premium</button>
+          </div>
+        </div>
+        <div class="steps-main-row">
+          <div class="steps-big-num" id="pasos-hoy-num">0</div>
+          <div class="steps-quick-btns">
+            <button type="button" class="btn-mini-step" onclick="sumarPasos(500)">+500</button>
+            <button type="button" class="btn-mini-step" onclick="sumarPasos(1000)">+1,000</button>
+            <button type="button" class="btn-mini-step" onclick="sumarPasos(2500)">+2,500</button>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="barra-pasos" style="width: 0%;"></div>
+        </div>
+        <p class="macro-hint" id="pasos-modo-aviso" style="margin-top:0.4rem;">Completado: 0% (0 de 7,000). Selecciona el botón para cambiar a plan Premium y usar auto-conteo.</p>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Resumen de hoy</h3>
+          <span class="pill-soft" id="inicio-agua-badge">💧 0/8 vasos hoy</span>
+        </div>
+        <div class="stats-grid-2">
+          <div class="stat-box">
+            <span class="stat-label">Calorías activas</span>
+            <strong class="stat-val" id="calorias-quemadas">0 kcal</strong>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Días entrenados</span>
+            <strong class="stat-val" id="dias-entreno">0 / 5 días</strong>
+          </div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-track">
+            <div class="progress-fill" id="barra-progreso-semanal" style="width: 0%;"></div>
+          </div>
+          <span class="progress-label" id="texto-progreso-semanal">0% completado esta semana</span>
+        </div>
+      </section>
+
+      <section class="quick-grid-2">
+        <button type="button" class="quick-tile" onclick="cambiarPantalla('nutricion')">
+          <span class="quick-icon">🥗</span>
+          <div>
+            <strong>Nutrición y Agua</strong>
+            <small>Porciones, macros y vasos</small>
+          </div>
+        </button>
+        <button type="button" class="quick-tile" onclick="cambiarPantalla('perfil')">
+          <span class="quick-icon">📊</span>
+          <div>
+            <strong>Perfil y Progreso</strong>
+            <small>Peso, IMC, fotos e insignias</small>
+          </div>
+        </button>
+      </section>
+    </main>
+
+    <!-- PANTALLA 2: ENTRENOS -->
+    <main id="screen-entrenos" class="screen">
+      <section class="card safety-card" id="standard-safety-banner">
+        <div class="safety-head">
+          <strong id="standard-alert-title">🛡️ Condición Física: Principiante • Definición Muscular</strong>
+          <button type="button" class="btn-chip" onclick="abrirModalEnfoqueMedioSeguro()">⚙️ Enfoque</button>
+        </div>
+        <p class="safety-desc" id="standard-alert-desc">
+          Propósito: Tono limpio y control muscular progresivo (2 series por ejercicio).
+        </p>
+        <div class="safety-controls-row">
+          <label class="safety-select-wrap">
+            <span>Cuidado articular:</span>
+            <select id="select-cuidado-articular" onchange="cambiarCuidadoArticular(this.value)">
+              <option value="ninguna" selected>Sin molestias</option>
+              <option value="rodilla">Cuidado de rodilla</option>
+              <option value="espalda">Cuidado de espalda baja</option>
+              <option value="muneca">Cuidado de muñeca</option>
+            </select>
+          </label>
+          <span class="pill-soft" id="medio-enfoque-resumen">Equilibrada • +0s descanso</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>Elige tu rutina</h3>
+            <p class="section-sub" id="rutina-proposito-actual">Tono limpio y control muscular progresivo</p>
+          </div>
+          <div class="phone-mini-btns">
+            <button type="button" class="btn-chip" onclick="abrirEditarRutinaSeguro()">✏️ Editar</button>
+            <button type="button" class="btn-chip" onclick="abrirCrearRutinaSeguro()">+ Nueva</button>
+          </div>
+        </div>
+        <div class="plans-grid" id="catalogo-rutinas-grid"></div>
+      </section>
+
+      <section class="card coach-card" id="live-coach-card">
+        <div class="coach-top">
+          <span class="pill-soft" id="coach-etiqueta-foco">Activación y Base • Definición Muscular</span>
+          <span class="coach-serie-pill" id="coach-serie-indicador">Ejercicio 1/4</span>
+        </div>
+
+        <div class="coach-exercise-banner">
+          <div class="coach-fase-label" id="coach-fase-label">📋 Revisa y acepta en 'Empezar rutina'</div>
+          <div class="coach-ejercicio-actual" id="coach-ejercicio-actual">Movilidad escapular y press suave</div>
+          <div class="coach-pista-tecnica" id="coach-pista-tecnica">2 series • 12-15 reps — Activa hombros y pecho con recorrido corto y fluido.</div>
+        </div>
+
+        <div class="routine-video-box" id="routine-video-wrapper">
+          <video id="routine-slot-video" class="routine-slot-video" muted playsinline webkit-playsinline preload="metadata" loop></video>
+          <div id="routine-slot-placeholder" class="routine-slot-placeholder">
+            <span class="slot-icon" id="exercise-slot-icon">🎬</span>
+            <strong id="routine-slot-title">Demostración del ejercicio</strong>
+            <small id="routine-slot-sub">El video completo del ejercicio (horizontal o vertical) se mostrará aquí en silencio.</small>
+            <span class="slot-status-tag" id="slot-estado-video">Listo</span>
+          </div>
+        </div>
+
+        <div class="coach-progress-mini">
+          <div class="coach-progress-fill" id="coach-session-progress" style="width: 25%;"></div>
+        </div>
+
+        <div class="timer-display" id="timer-display">00:30</div>
+        <p class="coach-restante-detalle" id="coach-restante-detalle">Faltan 30s • Avance del bloque: 0% • Pendiente de confirmar rutina</p>
+
+        <div class="timer-controls-grid">
+          <button type="button" class="btn-primary" id="btn-coach-play" onclick="alternarPausaContador()">
+            <span id="btn-coach-play-label">▶ Reanudar</span>
+          </button>
+          <button type="button" class="btn-secondary" onclick="iniciarDescansoManual()">🛋️ Descanso</button>
+          <button type="button" class="btn-secondary" onclick="avanzarBloqueGuiado()">⏭ Siguiente</button>
+          <button type="button" class="btn-ghost-sm" onclick="resetEntrenoGuiado()">↺ Reiniciar</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <span class="tag" id="rutina-categoria-tag">Fuerza</span>
+            <h3 id="plan-activo-titulo">División de Definición Muscular</h3>
+            <p class="section-sub" id="plan-activo-meta">Nivel Principiante • 2 series por ejercicio</p>
+          </div>
+          <span class="pill-soft" id="contador-ejercicios-pill">0/4 hechos</span>
+        </div>
+
+        <div id="secciones-ejercicios-contenedor" class="exercise-sections-wrap"></div>
+
+        <div class="session-finish-box">
+          <label class="finish-label">¿Cómo sentiste el entrenamiento?</label>
+          <div class="feeling-chips">
+            <button type="button" class="feeling-chip active" data-feeling="Fluido" onclick="seleccionarSensacion('Fluido')">😊 Fluido</button>
+            <button type="button" class="feeling-chip" data-feeling="Retador" onclick="seleccionarSensacion('Retador')">💪 Retador</button>
+            <button type="button" class="feeling-chip" data-feeling="Exigente" onclick="seleccionarSensacion('Exigente')">🔥 Exigente</button>
+          </div>
+          <button type="button" class="btn-primary btn-full" onclick="completarSesionReal()">
+            ✓ Finalizar entrenamiento (+50 XP)
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <!-- PANTALLA 3: NUTRICIÓN -->
+    <main id="screen-nutricion" class="screen">
+      <section class="card nutrition-hero-card">
+        <div class="nutrition-ring-layout">
+          <div class="calorie-ring-wrap">
+            <div class="calorie-ring" id="calorie-arc">
+              <div class="calorie-ring-inner">
+                <strong id="calorias-actuales">0</strong>
+                <span>/ <span id="calorias-meta">2000</span> kcal</span>
+              </div>
+            </div>
+          </div>
+          <div class="nutrition-summary-side">
+            <span class="pill-soft" id="cal-status-pill">Sin registro hoy</span>
+            <h3 id="kcal-opinion-titulo">Sin comidas registradas hoy</h3>
+            <p class="section-sub" id="kcal-opinion-texto">Agrega tus porciones abajo para calcular tu día.</p>
+          </div>
+        </div>
+
+        <div class="nutri-advice-banner" id="nutri-condition-advice-box">
+          <strong>🩺 Orientación según tu perfil:</strong>
+          <span id="nutri-condition-advice-text">Completa tus datos de perfil para adaptar tu seguimiento diario.</span>
+        </div>
+
+        <div class="nutri-suggestion-box" id="nutri-sugerencia-alimentos">
+          💡 Aviso del día: Aún no registras comidas hoy.
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Porciones de hoy</h3>
+          <span class="pill-soft" id="saved-meals-count">0 guardadas</span>
+        </div>
+
+        <div id="lista-comidas-guardadas" class="saved-meals-row"></div>
+        <div class="meal-buckets-grid" id="meal-buckets-grid"></div>
+
+        <form id="form-comida" class="meal-form-card" onsubmit="agregarComidaDesdeForm(event)">
+          <div class="meal-form-top">
+            <select id="select-tipo-comida" aria-label="Momento del día">
+              <option value="Desayuno">Desayuno</option>
+              <option value="Comida" selected>Comida</option>
+              <option value="Cena">Cena</option>
+              <option value="Snack">Snack</option>
+            </select>
+            <input type="number" id="input-porciones" step="0.5" min="0.5" max="1500" value="1" aria-label="Cantidad" oninput="actualizarVistaPreviaComida()" />
+            <select id="select-unidad-medida" aria-label="Unidad de medida" onchange="actualizarVistaPreviaComida()">
+              <option value="porciones" selected>porciones</option>
+              <option value="gramos">gramos (g)</option>
+              <option value="ml">mililitros (ml)</option>
+              <option value="piezas">piezas</option>
+            </select>
+          </div>
+
+          <input type="text" id="input-alimento-texto" placeholder="Ej. Pechuga de pollo, huevo, avena, arroz, frijoles..." oninput="actualizarVistaPreviaComida()" required />
+
+          <div class="meal-optional-row">
+            <label for="input-calorias-manual">Kcal exactas (opcional):</label>
+            <input type="number" id="input-calorias-manual" min="1" max="4000" placeholder="Auto" oninput="actualizarVistaPreviaComida()" />
+          </div>
+
+          <div class="portion-preview-bar" id="portion-preview-bar">
+            <span>Estimado:</span>
+            <strong id="portion-preview-values">150 kcal • 8g Prot • 16g Carb • 5g Gras (1 porciones)</strong>
+          </div>
+
+          <div class="meal-smart-alert hidden" id="meal-smart-alert"></div>
+
+          <div class="meal-form-actions">
+            <button type="button" class="btn-ghost-sm" onclick="guardarComidaComoFavorita()">⭐ Guardar</button>
+            <button type="button" class="btn-ghost-sm" onclick="limpiarRegistroDiaNutricion()">🧹 Limpiar día</button>
+            <button type="submit" class="btn-primary">+ Agregar comida</button>
+          </div>
+        </form>
+
+        <ul id="lista-comidas" class="meal-list"></ul>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>Historial diario de comidas</h3>
+            <p class="section-sub">Se guarda por día y por momento (Desayuno, Comida, Cena, Snack).</p>
+          </div>
+          <span class="pill-soft" id="nutri-history-days-count">0 días</span>
+        </div>
+        <div id="historial-comidas-por-dia" class="history-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Macros del día</h3>
+          <span class="pill-soft" id="meta-proteina-label">Meta Prot: ~91g</span>
+        </div>
+
+        <div class="macros-grid-3">
+          <div class="macro-card">
+            <span class="macro-name">Proteína</span>
+            <strong class="macro-val" id="macro-prot">0g</strong>
+            <div class="macro-track"><div class="macro-fill prot" id="bar-prot" style="width:0%"></div></div>
+            <button type="button" class="btn-mini-macro" onclick="registrarRapidoProteina('Porción proteica', 25, 145)">+25g</button>
+          </div>
+          <div class="macro-card">
+            <span class="macro-name">Carbos</span>
+            <strong class="macro-val" id="macro-carb">0g</strong>
+            <div class="macro-track"><div class="macro-fill carb" id="bar-carb" style="width:0%"></div></div>
+            <button type="button" class="btn-mini-macro" onclick="sumarMacro('carb', 20)">+20g</button>
+          </div>
+          <div class="macro-card">
+            <span class="macro-name">Grasas</span>
+            <strong class="macro-val" id="macro-gras">0g</strong>
+            <div class="macro-track"><div class="macro-fill gras" id="bar-gras" style="width:0%"></div></div>
+            <button type="button" class="btn-mini-macro" onclick="sumarMacro('gras', 10)">+10g</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Hidratación diaria</h3>
+          <span class="pill-soft"><strong id="agua-actual">0</strong> / 8 vasos (<span id="agua-litros">0.00</span> L)</span>
+        </div>
+        <div class="water-cups-grid" id="water-cups-grid"></div>
+      </section>
+    </main>
+
+    <!-- PANTALLA 4: PERFIL Y PROGRESO -->
+    <main id="screen-perfil" class="screen">
+      <section class="card profile-hero-card">
+        <div class="profile-top-row">
+          <button type="button" class="avatar-btn" onclick="abrirModal('avatar')" title="Cambiar foto de perfil">
+            <div id="avatar-contenedor" class="avatar-frame"></div>
+            <span class="avatar-edit-badge">📷</span>
+          </button>
+          <div class="profile-identity">
+            <div class="profile-name-row">
+              <h2 id="perfil-nombre">Atleta</h2>
+              <span class="pill-soft" id="perfil-membresia-badge">Plan Básico</span>
+            </div>
+            <p class="section-sub" id="perfil-objetivo">Objetivo: Condición y Salud</p>
+            <div class="profile-actions-inline">
+              <button type="button" class="btn-chip" onclick="abrirModal('editar-perfil')">✏️ Editar datos</button>
+              <button type="button" class="btn-chip" onclick="abrirModal('peso')">⚖️ Registrar peso</button>
+              <button type="button" class="btn-chip" onclick="exportarRespaldoUsuarioJSON()">💾 Respaldo</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="level-box">
+          <div class="level-head">
+            <strong id="nivel-titulo">Nivel Principiante</strong>
+            <span class="pill-soft" id="xp-total-badge">0 XP</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="barra-xp" style="width: 8%;"></div>
+          </div>
+          <small class="progress-label" id="xp-siguiente-texto">120 XP para Intermedio</small>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Composición corporal</h3>
+          <button type="button" class="btn-chip" onclick="abrirModal('peso')">+ Peso</button>
+        </div>
+        <div class="stats-grid-3">
+          <div class="stat-box compact">
+            <span class="stat-label">Peso actual</span>
+            <strong class="stat-val" id="perfil-peso">65 kg</strong>
+          </div>
+          <div class="stat-box compact">
+            <span class="stat-label">Estatura</span>
+            <strong class="stat-val" id="perfil-altura">1.68 m</strong>
+          </div>
+          <div class="stat-box compact">
+            <span class="stat-label">IMC</span>
+            <strong class="stat-val" id="perfil-imc">23.0</strong>
+          </div>
+        </div>
+        <div class="body-progress-strip" id="progreso-corporal-resumen"></div>
+      </section>
+
+      <section class="card" id="fotos-progreso-card">
+        <div class="section-head">
+          <div>
+            <h3>Fotos de progreso</h3>
+            <p class="section-sub" id="fotos-progreso-hint">Función exclusiva del Plan Premium (requiere permiso de cámara del dispositivo).</p>
+          </div>
+          <button type="button" class="btn-chip" id="btn-abrir-camara-progreso" onclick="iniciarCamaraProgreso()">💎 Solo Premium</button>
+        </div>
+
+        <div id="camera-live-wrap" class="camera-live-wrap hidden">
+          <video id="progress-camera-video" autoplay playsinline webkit-playsinline muted></video>
+          <div class="camera-actions-row">
+            <button type="button" class="btn-primary" onclick="capturarFotoProgreso()">📸 Tomar foto</button>
+            <button type="button" class="btn-ghost-sm" onclick="detenerCamaraProgreso()">Cancelar</button>
+          </div>
+        </div>
+
+        <div id="galeria-fotos-progreso" class="progress-photos-grid"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Insignias</h3>
+          <span class="pill-soft" id="badges-count-label">0 / 6</span>
+        </div>
+        <div class="badges-grid" id="lista-insignias"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Historial de peso</h3>
+        </div>
+        <div id="historial-peso-lista" class="history-list"></div>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Sesiones recientes</h3>
+        </div>
+        <div id="historial-sesiones-lista" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- PANTALLA 5: MEMBRESÍAS -->
+    <main id="screen-membresias" class="screen">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>Membresías True Fitness</h3>
+            <p class="section-sub">Elige el nivel que mejor se adapte a tu rutina.</p>
+          </div>
+          <span class="pill-soft" id="plan-actual-pill">Plan Básico</span>
+        </div>
+
+        <div class="membership-list">
+          <div class="membership-card">
+            <div class="membership-top">
+              <div>
+                <span class="tag">ESENCIAL</span>
+                <h4>Plan Básico</h4>
+              </div>
+              <strong class="price-tag">Gratis</strong>
+            </div>
+            <ul class="membership-features">
+              <li>✓ Acceso a rutinas base, cronómetro y guía de voz</li>
+              <li>✓ Registro de porciones, comidas, macros y agua</li>
+              <li>✓ Descarga de rutinas offline y respaldo local</li>
+            </ul>
+            <button type="button" class="btn-secondary btn-full" id="btn-plan-basica" onclick="seleccionarMembresia('Básica')">Plan actual</button>
+          </div>
+
+          <div class="membership-card featured">
+            <div class="membership-top">
+              <div>
+                <span class="tag">PERSONALIZADO</span>
+                <h4>Plan Medio</h4>
+              </div>
+              <strong class="price-tag">$149 / mes</strong>
+            </div>
+            <ul class="membership-features">
+              <li>✓ Todo lo del Plan Básico</li>
+              <li>✓ Crear y editar rutinas y ejercicios personalizados</li>
+              <li>✓ Configurar ritmo, segundos extra de descanso y nota de sesión</li>
+            </ul>
+            <button type="button" class="btn-primary btn-full" id="btn-plan-medio" onclick="seleccionarMembresia('Medio')">Elegir Medio</button>
+          </div>
+
+          <div class="membership-card">
+            <div class="membership-top">
+              <div>
+                <span class="tag">COMPLETO</span>
+                <h4>Plan Premium</h4>
+              </div>
+              <strong class="price-tag">$249 / mes</strong>
+            </div>
+            <ul class="membership-features">
+              <li>✓ Todo lo del Plan Medio</li>
+              <li>✓ Conteo automático de pasos por sensor (con permiso)</li>
+              <li>✓ Fotos de progreso guardadas en IndexedDB (con cámara)</li>
+            </ul>
+            <button type="button" class="btn-primary btn-full" id="btn-plan-premium" onclick="seleccionarMembresia('Premium')">Elegir Premium</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- PANTALLA 6: SOPORTE Y AYUDA RÁPIDA (FAQ) -->
+    <main id="screen-soporte" class="screen">
+      <section class="card">
+        <div class="section-head">
+          <div>
+            <h3>Ayuda rápida y preguntas frecuentes</h3>
+            <p class="section-sub">Toca cualquier pregunta para ver la respuesta al instante.</p>
+          </div>
+          <span class="pill-soft">FAQ</span>
+        </div>
+        <div id="faq-acordeon-lista" class="faq-list"></div>
+      </section>
+
+      <section class="card">
+        <h3>Soporte True Fitness</h3>
+        <p class="section-sub">¿Tienes dudas sobre tu rutina, membresía o cuenta? Escríbenos.</p>
+
+        <div class="contact-directory">
+          <div class="contact-item">
+            <span>📍 Ubicación</span>
+            <strong>Papantla, Veracruz, México</strong>
+          </div>
+          <div class="contact-item">
+            <span>📞 Teléfonos</span>
+            <div class="phone-links-col">
+              <div class="phone-row-item">
+                <a href="tel:+527841274097">+52 784 127 4097</a>
+                <div class="phone-mini-btns">
+                  <a href="tel:+527841274097" class="btn-chip">Llamar</a>
+                  <a href="https://wa.me/527841274097" target="_blank" rel="noopener" class="btn-chip">WhatsApp</a>
+                </div>
+              </div>
+              <div class="phone-row-item">
+                <a href="tel:+527841374520">+52 784 137 4520</a>
+                <div class="phone-mini-btns">
+                  <a href="tel:+527841374520" class="btn-chip">Llamar</a>
+                  <a href="https://wa.me/527841374520" target="_blank" rel="noopener" class="btn-chip">WhatsApp</a>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="contact-item">
+            <span>✉️ Correo</span>
+            <a href="mailto:grupotruefitness@gmail.com"><strong>grupotruefitness@gmail.com</strong></a>
+          </div>
+        </div>
+
+        <form id="support-form" class="auth-form" onsubmit="enviarMensajeSoporte(event)">
+          <div class="input-group">
+            <label for="sup-nombre">Tu nombre</label>
+            <input type="text" id="sup-nombre" placeholder="Tu nombre" required />
+          </div>
+          <div class="input-group">
+            <label for="sup-mensaje">Mensaje</label>
+            <textarea id="sup-mensaje" rows="3" placeholder="Escribe tu consulta..." required></textarea>
+          </div>
+          <div class="support-btn-row">
+            <button type="submit" class="btn-primary">Enviar por Correo</button>
+            <button type="button" class="btn-secondary" onclick="enviarSoporteWhatsApp()">WhatsApp</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="section-head">
+          <h3>Historial de mensajes enviados</h3>
+          <button type="button" class="btn-ghost-sm" onclick="limpiarHistorialMensajes()">🧹 Limpiar</button>
+        </div>
+        <div id="historial-mensajes-soporte" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- BARRA INFERIOR DE NAVEGACIÓN -->
+    <nav class="bottom-nav" aria-label="Navegación principal">
+      <button type="button" class="nav-btn active" data-target="inicio" onclick="cambiarPantalla('inicio')">
+        <span class="nav-ico">🏠</span>
+        <span>Inicio</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="entrenos" onclick="cambiarPantalla('entrenos')">
+        <span class="nav-ico">🏋️</span>
+        <span>Entrenos</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="nutricion" onclick="cambiarPantalla('nutricion')">
+        <span class="nav-ico">🥗</span>
+        <span>Nutrición</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="perfil" onclick="cambiarPantalla('perfil')">
+        <span class="nav-ico">👤</span>
+        <span>Perfil</span>
+      </button>
+      <button type="button" class="nav-btn" data-target="membresias" onclick="cambiarPantalla('membresias')">
+        <span class="nav-ico">💎</span>
+        <span>Planes</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL GENÉRICO -->
+  <div id="app-modal" class="modal-backdrop hidden" onclick="cerrarModalSiBackdrop(event)">
+    <div class="modal-card" onclick="event.stopPropagation()">
+      <div class="modal-header">
+        <h3 id="modal-titulo">Modal</h3>
+        <button type="button" class="icon-btn" onclick="cerrarModal()">✕</button>
+      </div>
+      <div id="modal-cuerpo" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-msg" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
